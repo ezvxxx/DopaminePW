@@ -148,7 +148,7 @@ jobs:
           set -euo pipefail
           release_tag=main-latest
           release_title="Latest main build"
-          release_notes="Ad-hoc signed Dopamine IPA from main commit [$GITHUB_SHA]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA). A13 (H12) iOS 27.0-27.2.1: iPhone12,1 / 12,3 / 12,5 / 12,8 + iPad12,1 / 12,2. 27.0/27.0.1 (24A435/24A437/24A446) run the lara-f2 F2 engine; 27.1/27.2/27.2.1 (24B115/24B119/24B156) run Terminus. Install via TrollStore or re-sign for your device. Device-validated: iPhone12,3 / 12,5 on 24B119; other builds and iPads are build-verified, not device-tested."
+          release_notes="Ad-hoc signed Dopamine (PW) IPA from main commit [$GITHUB_SHA]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA). A13 (H12) iOS 27.0-27.2.1: iPhone12,1 / 12,3 / 12,5 / 12,8. Terminus kernel R/W engine synced from 34306/jinsb; momentarius A13 SPTM bypass. Install via TrollStore or re-sign for your device. No device run has been performed on this tree; coverage is build-verified only."
 
           if gh release view "$release_tag" >/dev/null 2>&1; then
             gh api --method PATCH \
