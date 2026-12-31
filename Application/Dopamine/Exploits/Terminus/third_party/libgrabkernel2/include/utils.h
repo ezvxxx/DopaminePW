@@ -14,7 +14,15 @@
 
 #define LOG(fmt, ...) printf(LOG_PREFIX fmt, ##__VA_ARGS__)
 
-#define ERRLOG(fmt, ...) LOG("ERROR: " fmt, ##__VA_ARGS__)
+// The last error is kept so the caller can show why a download failed.
+void grabkernel_record_error(const char *format, ...) __attribute__((format(printf, 1, 2)));
+NSString *grabkernel_last_error(void);
+void grabkernel_clear_error(void);
+
+#define ERRLOG(fmt, ...) do { \
+    grabkernel_record_error(fmt, ##__VA_ARGS__); \
+    LOG("ERROR: " fmt, ##__VA_ARGS__); \
+} while (0)
 
 #ifdef DEBUG
 #define DBGLOG(fmt, ...) LOG("DEBUG: " fmt, ##__VA_ARGS__)

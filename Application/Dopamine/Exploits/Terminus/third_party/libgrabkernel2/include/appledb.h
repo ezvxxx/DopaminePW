@@ -12,6 +12,8 @@
 
 NSString *getFirmwareURLFor(NSString *osStr, NSString *build, NSString *modelIdentifier, bool *isOTA);
 NSString *getFirmwareURL(bool *isOTA);
+// Ordered download candidates: @{@"url": NSString, @"ota": NSNumber}.
+NSArray<NSDictionary *> *getFirmwareCandidatesFor(NSString *osStr, NSString *build, NSString *modelIdentifier);
 
 #endif /* appledb_h */
 

@@ -73,3 +73,31 @@ NSString *getBoardconfig(void) {
     return boardconfig;
 }
 
+
+static NSString *gLastError;
+
+void grabkernel_record_error(const char *format, ...) {
+    va_list arguments;
+    va_start(arguments, format);
+    NSString *message = [[NSString alloc] initWithFormat:@(format)
+                                               arguments:arguments];
+    va_end(arguments);
+    message = [message stringByTrimmingCharactersInSet:
+        NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    @synchronized([NSProcessInfo class]) {
+        // Keep the first, most specific failure of a chain.
+        if (!gLastError.length) gLastError = message;
+    }
+}
+
+NSString *grabkernel_last_error(void) {
+    @synchronized([NSProcessInfo class]) {
+        return gLastError ?: @"";
+    }
+}
+
+void grabkernel_clear_error(void) {
+    @synchronized([NSProcessInfo class]) {
+        gLastError = nil;
+    }
+}

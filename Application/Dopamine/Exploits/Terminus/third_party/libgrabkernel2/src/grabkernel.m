@@ -178,14 +178,29 @@ bool download_images(NSString *zipURL, bool isOTA, NSString *outDir) {
 
 // TODO: Only require one of model identifier/boardconfig and use API to get the other?
 bool grab_kernelcache_for(NSString *osStr, NSString *build, NSString *modelIdentifier, NSString *boardconfig, NSString *outPath) {
-    bool isOTA = NO;
-    NSString *firmwareURL = getFirmwareURLFor(osStr, build, modelIdentifier, &isOTA);
-    if (!firmwareURL) {
+    grabkernel_clear_error();
+    NSArray<NSDictionary *> *candidates = getFirmwareCandidatesFor(osStr, build, modelIdentifier);
+    if (!candidates.count) {
         ERRLOG("Failed to get firmware URL!\n");
         return false;
     }
 
-    return download_kernelcache_for(boardconfig, firmwareURL, isOTA, outPath);
+    // One blocked or slow host must not end the attempt: every link of the
+    // restore image and of the full OTA image is tried in turn.
+    NSMutableArray<NSString *> *failures = [NSMutableArray array];
+    for (NSDictionary *candidate in candidates) {
+        grabkernel_clear_error();
+        if (download_kernelcache_for(boardconfig, candidate[@"url"], [candidate[@"ota"] boolValue], outPath)) {
+            grabkernel_clear_error();
+            return true;
+        }
+        NSString *line = [NSString stringWithFormat:@"%@: %@", [NSURL URLWithString:candidate[@"url"]].host,
+            grabkernel_last_error()];
+        if (![failures containsObject:line]) [failures addObject:line];
+    }
+    grabkernel_clear_error();
+    grabkernel_record_error("%s", [failures componentsJoinedByString:@"; "].UTF8String);
+    return false;
 }
 
 bool grab_kernelcache(NSString *outPath) {

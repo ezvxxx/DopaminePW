@@ -28,7 +28,7 @@
         self->_url = url;
         NSURLSessionConfiguration* configuration = NSURLSessionConfiguration.ephemeralSessionConfiguration;
         configuration.timeoutIntervalForRequest = 60;
-        configuration.timeoutIntervalForResource = 180;
+        configuration.timeoutIntervalForResource = 600;
         self->_session = [NSURLSession sessionWithConfiguration:configuration];
 
         NSError* _error = [self _getMetadata];
@@ -74,7 +74,7 @@
     [task resume];
 
     if (dispatch_semaphore_wait(semaphore,
-            dispatch_time(DISPATCH_TIME_NOW, 185 * NSEC_PER_SEC)) != 0) {
+            dispatch_time(DISPATCH_TIME_NOW, 605 * NSEC_PER_SEC)) != 0) {
         [task cancel];
         taskError = [NSError errorWithDomain:NSURLErrorDomain
                                          code:NSURLErrorTimedOut
@@ -137,8 +137,10 @@
     // Check for range support
     NSString* range = [response valueForHTTPHeaderField:@"Accept-Ranges"];
     if (![range isEqualToString:@"bytes"]) {
-        log(@"Server does not support range requests!");
-        return err(@"Server does not support range requests!");
+        // Some CDN nodes and proxies leave Accept-Ranges out of the HEAD
+        // reply and still honour Range. The ranged GET below is the real
+        // test: it fails unless the reply is a 206.
+        log(@"HEAD reply has no Accept-Ranges header; trying a ranged request anyway");
     }
 
     self->_size = response.expectedContentLength;
