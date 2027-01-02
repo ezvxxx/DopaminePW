@@ -107,13 +107,37 @@ static SileoBinaryState sileo_binary_state(const char *path)
     if (bytes == MAP_FAILED) return SileoBinaryUnknown;
     unsigned char digest[CC_SHA256_DIGEST_LENGTH];
     CC_SHA256(bytes, (CC_LONG)st.st_size, digest);
-    munmap(bytes, (size_t)st.st_size);
     for (size_t i = 0; i < sizeof stock / sizeof stock[0]; i++) {
-        if (memcmp(digest, stock[i], sizeof stock[i]) == 0) return SileoBinaryStock;
+        if (memcmp(digest, stock[i], sizeof stock[i]) == 0) {
+            munmap(bytes, (size_t)st.st_size);
+            return SileoBinaryStock;
+        }
     }
     for (size_t i = 0; i < sizeof patched / sizeof patched[0]; i++) {
-        if (memcmp(digest, patched[i], sizeof patched[i]) == 0) return SileoBinaryPatched;
+        if (memcmp(digest, patched[i], sizeof patched[i]) == 0) {
+            munmap(bytes, (size_t)st.st_size);
+            return SileoBinaryPatched;
+        }
     }
+    // The build re-signs the bundled .bin (ldid -s on the app directory),
+    // and sideloading re-signs it again, so its exact hash never matches
+    // the table above. The two persona-check instructions are what
+    // actually distinguish stock from patched (see
+    // scripts/patch-sileo-persona.c); code bytes survive re-signing.
+    static const size_t offsets[2] = {0x9ea4, 0x170110};
+    static const unsigned char originals[2][4] = {
+        {0x66, 0x7b, 0x0b, 0x94}, {0xcb, 0xe2, 0x05, 0x94}};
+    static const unsigned char fallback[4] = {0x00, 0x00, 0x80, 0x52};
+    const unsigned char *code = bytes;
+    BOOL isStock = st.st_size == 4539872 &&
+        memcmp(code + offsets[0], originals[0], 4) == 0 &&
+        memcmp(code + offsets[1], originals[1], 4) == 0;
+    BOOL isPatched = st.st_size == 4517744 &&
+        memcmp(code + offsets[0], fallback, 4) == 0 &&
+        memcmp(code + offsets[1], fallback, 4) == 0;
+    munmap(bytes, (size_t)st.st_size);
+    if (isStock) return SileoBinaryStock;
+    if (isPatched) return SileoBinaryPatched;
     return SileoBinaryUnknown;
 }
 

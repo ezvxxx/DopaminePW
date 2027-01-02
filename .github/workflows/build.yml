@@ -15,15 +15,10 @@ permissions:
 
 jobs:
   build:
-    # Self-hosted macOS runner with Xcode 27 (iOS 27 SDK), labeled "xcode-27".
-    # GitHub-hosted images only ship Xcode 26.x, which cannot compile the
-    # Terminus iOS 27 layouts. Register your Mac:
-    #   repo Settings -> Actions -> Runners -> New self-hosted runner (macOS)
-    #   ./config.sh --url https://github.com/ezvxxx/DopaminePW \
-    #     --token <RUNNER_TOKEN> --labels xcode-27
-    # Only push-to-main / dispatch trigger this (no pull_request), so untrusted
-    # fork PRs never execute on your machine.
-    runs-on: xcode-27
+    # GitHub-hosted macOS runner (Xcode 27 / iOS 27 SDK).
+    # If the hosted image only ships Xcode 26.x, see the "Select Xcode 27" step
+    # for the automatic fallback that picks the highest Xcode available.
+    runs-on: macos-latest
     timeout-minutes: 60
 
     steps:
@@ -35,7 +30,9 @@ jobs:
       - name: Select Xcode 27
         run: |
           set -euo pipefail
-          XCODE27="$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1 || true)"
+          # Prefer Xcode 27.x; fall back to the highest available version.
+          XCODE27="$(ls -d /Applications/Xcode_27*.app /Applications/Xcode*.app 2>/dev/null \
+                     | sort -V | tail -1 || true)"
           if [ -n "$XCODE27" ]; then
             sudo xcode-select -s "$XCODE27/Contents/Developer"
           fi
