@@ -18,7 +18,7 @@ jobs:
     # GitHub-hosted macOS runner (Xcode 27 / iOS 27 SDK).
     # If the hosted image only ships Xcode 26.x, see the "Select Xcode 27" step
     # for the automatic fallback that picks the highest Xcode available.
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 60
 
     steps:
